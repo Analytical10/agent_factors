@@ -1,0 +1,26 @@
+# Run with this project as the only workspace.
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+
+[windows]
+sandbox = "unelevated"
+
+[sandbox_workspace_write]
+writable_roots = []
+exclude_tmpdir_env_var = true
+exclude_slash_tmp = true
+network_access = false
+
+[shell_environment_policy.set]
+PYTHONNOUSERSITE = "1"
+PYTHONPATH = ""
+PYTHONHOME = ""
+PIP_CACHE_DIR = 'D:\Users\vm200\Desktop\factor_backtest_agent\.agent_runtime\pip'
+MPLCONFIGDIR = 'D:\Users\vm200\Desktop\factor_backtest_agent\.cache\mpl'
+TEMP = 'D:\Users\vm200\Desktop\factor_backtest_agent\.agent_runtime\tmp'
+TMP = 'D:\Users\vm200\Desktop\factor_backtest_agent\.agent_runtime\tmp'
+TMPDIR = 'D:\Users\vm200\Desktop\factor_backtest_agent\.agent_runtime\tmp'
+CONDA_PREFIX = 'D:\Users\vm200\miniforge3\envs\quant_agent_env'
+CONDA_DEFAULT_ENV = 'quant_agent_env'
+INDUSTRY_FILE = 'D:\Users\vm200\Desktop\factor_backtest_agent\.agent_runtime\zx_ind1.h5'
+PYTHONUTF8 = "1"

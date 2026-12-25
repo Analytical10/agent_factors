@@ -1,5 +1,7 @@
 """纯本地手算样本，无需旧项目或生产行情。"""
-import tempfile
+from contextlib import contextmanager
+import shutil
+import uuid
 import unittest
 from pathlib import Path
 
@@ -14,6 +16,17 @@ from market import ADJUSTED, FLAGS, calendar, daily, flags, load_market, members
 from minute import GRID, aggregate, daily_stats, load_minutes
 from factors.intraday import all_support
 from run import close_return, minute_dispersion
+
+
+@contextmanager
+def scratch_directory():
+    # Windows mode 0700 drops the ACL inherited from the Codex sandbox.
+    folder = CACHE / ("test-" + uuid.uuid4().hex)
+    folder.mkdir()
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder)
 
 
 class PoolTests(unittest.TestCase):
@@ -142,7 +155,7 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result.ic.count().tolist(), [10, 6, 0])
         self.assertEqual(result.holding_ic.count().tolist(), list(range(10, 0, -1)) + [0]*10)
         self.assertTrue(result.holding_ic.mean().loc[11:].isna().all())
-        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        with scratch_directory() as tmp:
             draw(result, "测试", Path(tmp))
             self.assertEqual({p.name for p in Path(tmp).iterdir()},
                              {"cumulative_excess.png", "cumulative_rank_ic.png", "mean_rank_ic.png"})
@@ -213,7 +226,7 @@ class MinuteTests(unittest.TestCase):
         self.assertAlmostEqual(minute_dispersion(stats).dropna().item(), np.std(self.v, ddof=1)/self.v.sum())
 
     def test_cache_parameters_source_and_missing_day(self):
-        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        with scratch_directory() as tmp:
             root = Path(tmp)
             p = root / "20260105.parquet"
             cache = root / "cache"
@@ -238,7 +251,7 @@ class MinuteTests(unittest.TestCase):
 
 class PipelineTests(unittest.TestCase):
     def test_price_fixes_by_code_and_date_only(self):
-        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        with scratch_directory() as tmp:
             root = Path(tmp)
             folder = root / "stock_adj_price"
             (folder / "data_by_date").mkdir(parents=True)
@@ -277,7 +290,7 @@ class PipelineTests(unittest.TestCase):
                     daily(days[2:3], root)
 
     def test_real_layout_warmup_future_halt_and_bad_keys(self):
-        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        with scratch_directory() as tmp:
             root = Path(tmp)
             tables = root / "local_huge_table"
             daily = root / "stock_adj_price/data_by_date"

@@ -8,13 +8,21 @@
 - 下次回测先核对 `MIN_DATA` 中最新的 `YYYYMMDD.parquet` 文件和必需行情、成分及标签的覆盖情况。分钟数据更新后，统一调整截止日。命令行默认日期固定在本次区间，日线回测无需读取分钟文件。
 - 以上日期只限定信号日。复权收盘价一日收益向前预热 1 个交易日，分钟成交量离散度无需预热。T 日收盘形成信号，T+1 开盘买入。为结算持有 1 至 20 日的收益，可继续读取截止日之后最多 21 个交易日的日线，后续价格不参与因子计算。
 
+## 启动专用 Agent
+
+双击 `.codex\start-agent.cmd`，或在项目根目录的 PowerShell 执行 `.\.codex\agent.ps1`。启动前会检查外部写入限制。只打开此目录。不要在同一会话中添加原项目、行情目录或额外写入权限。独立执行 Python 脚本请用下方命令。在已启动的专用沙箱内直接用 `D:\Users\vm200\miniforge3\envs\quant_agent_env\python.exe -s`。
+
+命令沙箱使用 Windows unelevated 模式，禁止批准越界操作。Python 另有文件审计钩子，限制项目外写入、重命名和删除。操作系统层面仍可能授予部分文件的删除权限，审计钩子无法约束所有原生程序。此配置适合防误操作，不能安全运行不受信任的代码。原有多目录会话不受此配置约束。
+
+独立验证可执行 `.\.codex\agent.ps1 -I -B .codex\verify_access.py`。项目环境、临时文件和行业快照均不进入 Git。
+
 ## 快速运行
 
 在 PowerShell 中运行以下命令。可用 `--start` 和 `--end` 指定其他区间。
 
 ```powershell
-Set-Location D:\Users\vm200\Desktop\factor_backtest
-$py = "$HOME\miniforge3\envs\quant_env\python.exe"
+Set-Location D:\Users\vm200\Desktop\factor_backtest_agent
+$py = ".\.codex\agent.ps1"
 & $py run.py                     # 跑 run.py 中 FACTOR_NAMES 选定的因子
 & $py run.py SIZE REV20 BETA60   # 临时只跑三个，按列出的顺序执行
 & $py run.py daily  --start 2019-01-02 --end 2026-03-12
@@ -22,7 +30,7 @@ $py = "$HOME\miniforge3\envs\quant_env\python.exe"
 & $py -m unittest -v
 ```
 
-实测 quant_env 使用 Python 3.12.16、pandas 3.1.2、NumPy 2.5.5、PyArrow 26.0.1、Matplotlib 3.11.2 和微软雅黑。依赖列在 `requirements.txt`。默认信号区间由 `run.py` 的 `START_DATE` 和 `END_DATE` 设置。行情路径在 `config.py`，也可在启动前设置环境变量。
+独立环境 `quant_agent_env` 从 quant_env 克隆，存放在 Miniforge 的 envs 目录中，Agent 对它只有读取和执行权限。环境使用 Python 3.12.16、pandas 3.1.2、NumPy 2.5.5、PyArrow 26.0.1、Matplotlib 3.11.2 和微软雅黑。依赖列在 `requirements.txt`。默认信号区间由 `run.py` 的 `START_DATE` 和 `END_DATE` 设置。行情路径在 `config.py`，也可在启动前设置环境变量。
 
 ```powershell
 $env:BASIC_DATA = "$HOME\Desktop\basic_data"
@@ -66,7 +74,7 @@ $env:MIN_DATA = "$HOME\Desktop\min_data\min_data_by_l2"
 
 T 日在筛选池内，对因子、正总市值和行业均有效的股票做一次等权截面回归，同时控制行业虚拟变量和对数总市值。用残差计算 Rank IC 和划分十组。收益、等权基准、买卖时点保持不变，缺失数据不跨日填补。
 
-市值取 `BASIC_DATA/local_huge_table/total_mv.pickle` 的当日正总市值。行业取中信一级行业月表中的当日记录，默认使用 `Z:/jcdev_h5/zx_ind1.h5`。只有开启中性化时才需要 h5py 和该文件，可设置环境变量 `INDUSTRY_FILE` 或在 Python 中传 `industry_file` 更改路径。
+市值取 `BASIC_DATA/local_huge_table/total_mv.pickle` 的当日正总市值。行业取中信一级行业月表中的当日记录，本项目使用 2026-12-24 从 `Z:/jcdev_h5/zx_ind1.h5` 复制的本地快照 `.agent_runtime/zx_ind1.h5`，不自动更新。只有开启中性化时才需要 h5py 和该文件。
 
 ## 全分钟净支撑量 F3 和 F6
 
