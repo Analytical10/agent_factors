@@ -1,5 +1,6 @@
 """第二轮，检验交易时段及分钟量价路径。"""
 from factors.minute_path import paths
+from factors.minute_tail import tail_return
 
 
 def m06_v1(data):
@@ -95,6 +96,20 @@ def m06_v6(data):
 
 
 SPECS["m06_v6"] = ("M06 v6 尾盘换手冲击", 20, ("float_mv",))
+
+
+def m06_v8(data):
+    """尾盘 10 分钟收益，14:59 末价相对 14:49 末价。"""
+    return tail_return(data, 10)
+
+
+def m06_v9(data):
+    """尾盘 5 分钟收益，14:59 末价相对 14:54 末价。"""
+    return tail_return(data, 5)
+
+
+SPECS["m06_v8"] = ("M06 v8 尾盘 10 分钟收益", 0, ())
+SPECS["m06_v9"] = ("M06 v9 尾盘 5 分钟收益", 0, ())
 
 
 def m09_v2(data):
