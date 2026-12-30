@@ -6,7 +6,7 @@
 
 | 用户指令 | 在当前会话执行的任务 |
 | --- | --- |
-| 开始持续探索市场规律 | 在已启动的 Persistent 会话读取 [EXPLORATION_PROMPT.md](EXPLORATION_PROMPT.md)，只看 2019—2023 年探索数据，维护[知识索引](knowledge/README.md)。 |
+| 开始持续探索市场规律 | 在已启动的 Persistent 会话读取[探索任务书](EXPLORATION_PROMPT.md)。只用 2019—2023 年数据，优先探索次日开盘后仍有差异的个股价格路径。在[知识索引](knowledge/README.md)分别记录证据等级和[因子转化潜力](docs/exploration_rules.md#因子转化潜力评级)。 |
 | 开始自动挖掘因子 | 读取 [AGENT_PROMPT.md](AGENT_PROMPT.md)，从知识库或独立想法出发。只做一轮，最多 10 个首版，交付候选及三图链接。 |
 | 深入研究 M编号 | 按[专项约定](docs/research_rules.md#用户指定的专项)诊断指定问题，只有明确要求改版时才改版。 |
 
