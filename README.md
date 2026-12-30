@@ -6,11 +6,11 @@
 
 | 用户指令 | 在当前会话执行的任务 |
 | --- | --- |
-| 开始持续探索市场规律 | 在已启动的 Persistent 会话读取[探索任务书](EXPLORATION_PROMPT.md)。只用 2019—2023 年数据，优先探索次日开盘后仍有差异的个股价格路径。在[知识索引](knowledge/README.md)分别记录证据等级和[因子转化潜力](docs/exploration_rules.md#因子转化潜力评级)。 |
-| 开始自动挖掘因子 | 读取 [AGENT_PROMPT.md](AGENT_PROMPT.md)，从知识库或独立想法出发。只做一轮，最多 10 个首版，交付候选及三图链接。 |
+| 开始持续探索市场规律 / 继续探索市场规律 | 在独立 Persistent 会话读取[探索任务书](EXPLORATION_PROMPT.md)。只用 2019—2023 年探索资料，基础市场行为与收益预测并重。[知识索引](knowledge/README.md)分别记录证据等级、[因子转化潜力](docs/exploration_rules.md#因子转化潜力评级)和[知识复用价值](docs/exploration_rules.md#知识复用价值评级)。 |
+| 开始自动挖掘因子 | 读取[挖掘任务书](AGENT_PROMPT.md)，优先查知识库，也可独立构思。用分钟量价合成日频因子，日线辅助。先查重与[检查信号](#自动挖掘前的信号质量检查)，再冻结名单。每轮最多 10 个首版、10 次发起，交付候选及三图链接。 |
 | 深入研究 M编号 | 按[专项约定](docs/research_rules.md#用户指定的专项)诊断指定问题，只有明确要求改版时才改版。 |
 
-持续探索与回测使用独立上下文。探索会话仅按专用任务书取数，不读取本手册后续的回测记录及结果目录。下文的完整区间、预热、结算和命令行选项用于回测。入口文档不负责创建会话或后台调度。
+持续探索与回测使用独立上下文。首次采用新版时由探索会话按[整理规则](docs/exploration_rules.md#评级记录与旧条目)先恢复在途步骤，再梳理全部已有规律。挖掘只读已完成的知识，按[实际用途](docs/research_rules.md#规律使用限制)限制核心预测及必要条件的重复使用，测量、基准、控制与反证可跨题复用。探索会话仅按专用任务书取数，不读取本手册后续的回测记录及结果目录。下文的完整区间、预热、结算和命令行选项用于回测。入口文档不负责创建会话或后台调度。
 
 ## 因子回测约定
 
@@ -100,6 +100,29 @@ T 日在筛选池内，对因子、正总市值和行业均有效的股票做一
 
 - **F3** 仅在 F > 0 且 P > 0.8 时，将 F 乘以 `cos(π/2 × (P − 0.8) / 0.2)`。再做中性化，用残差评测。
 - **F6** 先对 F 中性化，计算残差百分位 R。若 P > 0.8，得分为 `R − 0.5 × max(R − 0.6, 0)`，否则为 R。直接用得分计算 Rank IC 和分组收益。
+
+## 自动挖掘前的信号质量检查
+
+自动挖掘按[研究规范](docs/research_rules.md#信号质量检查)在冻结名单前显式调用 [signal_quality.py](signal_quality.py)。先按正式计算口径准备分钟合成的原始因子表 `factor` 和筛选池布尔表 `eligible`。预检所用数据和预热均限定在 2019—2023 年。按交易日历预先确定信号日，保留所有无信号日。两表股票轴一致，`factor` 可多含开头的预热日。
+
+```python
+from config import BASIC, INDUSTRY, ROOT
+from neutralization import adjust_factor
+from signal_quality import check_signal_quality
+
+assert INDUSTRY == ROOT / ".agent_runtime/zx_ind1.h5"
+raw = factor.loc[eligible.index]
+residual, _ = adjust_factor(raw, eligible, BASIC, INDUSTRY)
+report = check_signal_quality(raw, eligible, neutralized=residual)
+print(report.summary.to_string())
+print(report.yearly.to_string())
+days = report.daily.loc["neutralized"]
+print(days.loc[days["empty_groups"] > 0].head())
+```
+
+- 只查原始值时可用 `check_signal_quality(raw, eligible)`。普通首版须比较原始值和正式中性化残差，阶段分别为 `raw` 和 `neutralized`。`daily` 给出入池数、有限值数、覆盖率、不同得分数、最大同分占比、零值占比及 Q1 至 Q10 人数等。满覆盖也可能因同分出现空组。
+- `summary` 汇总全期，`yearly` 按年汇总。有效信号日要求至少两个不同的池内有限得分，完整分组日要求十组均有人，两者分母都含所有检查日。日内比例分母为零时留空。参考值只触发 `review` 提示，由 Agent 结合逐年表现和实际区分度判断并记录理由。
+- 检查模块只返回内存结果，不读取未来收益，不生成报告文件。`run()` 沿用原有评价流程，不自动调用检查模块。`plot=False` 仍计算收益，不能用于预检。以下通用回测示例仍支持日线因子。
 
 ## 写一个新因子
 
